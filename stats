@@ -1,0 +1,57 @@
+GRAPH COLORING ALGORITHM STATISTICS
+Generated: Sat Jan 17 08:30:25 PM EET 2026
+============================================================
+
+ALGORITHM PERFORMANCE SUMMARY
+============================================================
+
+BRUTE FORCE:
+  Files processed: 6
+  Successful: 6
+  Failed: 0
+  Total execution time: 24 milliseconds
+
+GREEDY:
+  Files processed: 27
+  Successful: 27
+  Failed: 0
+  Total execution time: 257 milliseconds
+
+DSATUR:
+  Files processed: 27
+  Successful: 27
+  Failed: 0
+  Total execution time: 4867 milliseconds
+
+WELSH-POWELL:
+  Files processed: 27
+  Successful: 27
+  Failed: 0
+  Total execution time: 257 milliseconds
+
+RLF:
+  Files processed: 27
+  Successful: 27
+  Failed: 0
+  Total execution time: 1017 milliseconds
+
+GENETIC ALGORITHM:
+  Files processed: 11
+  Successful: 11
+  Failed: 0
+  Total execution time: 118 milliseconds
+
+============================================================
+TIMING COMPARISON
+============================================================
+
+Algorithm           Time (ms)   Files    Avg Time/File (ms)
+------------------------------------------------------------
+Brute Force              24        6          4.00
+Greedy                  257       27          9.51
+DSATUR                 4867       27        180.25
+Welsh-Powell            257       27          9.51
+RLF                    1017       27         37.66
+Genetic Algorithm       118       11         10.72
+
+============================================================

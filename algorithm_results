@@ -1,0 +1,51 @@
+GRAPH COLORING ALGORITHM RESULTS
+============================================================
+
+greedy_coloring:
+  Total graphs tested: 358
+  Failed graphs: 0
+  Successful graphs: 358
+  Success rate: 100.00%
+
+brute_force_coloring:
+  Total graphs tested: 60
+  Failed graphs: 0
+  Successful graphs: 60
+  Success rate: 100.00%
+
+rlf_coloring:
+  Total graphs tested: 358
+  Failed graphs: 0
+  Successful graphs: 358
+  Success rate: 100.00%
+
+dsatur_coloring:
+  Total graphs tested: 358
+  Failed graphs: 0
+  Successful graphs: 358
+  Success rate: 100.00%
+
+welshpowell_coloring:
+  Total graphs tested: 358
+  Failed graphs: 0
+  Successful graphs: 358
+  Success rate: 100.00%
+
+genetic_coloring:
+  Total graphs tested: 110
+  Failed graphs: 0
+  Successful graphs: 110
+  Success rate: 100.00%
+
+============================================================
+SUMMARY TABLE
+============================================================
+
+Algorithm                      Total     Failed    Success %
+------------------------------------------------------------
+greedy_coloring                  358          0      100.00%
+brute_force_coloring              60          0      100.00%
+rlf_coloring                     358          0      100.00%
+dsatur_coloring                  358          0      100.00%
+welshpowell_coloring             358          0      100.00%
+genetic_coloring                 110          0      100.00%

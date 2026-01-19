@@ -1,0 +1,202 @@
+#include <iostream>
+#include <fstream>
+#include <vector>
+#include <sstream>
+#include <climits>
+#include <string>
+
+using namespace std;
+
+class Graph {
+private:
+    int numVertices;
+    vector<vector<int>> adj;
+    vector<int> bestColoring;
+    int minColors;
+
+    bool isValidColoring(const vector<int>& coloring) {
+        for (int u = 0; u < numVertices; u++) {
+            for (int v : adj[u]) {
+                if (coloring[u] == coloring[v]) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    void bruteForceDFS(int vertex, vector<int>& coloring, int maxColorUsed) {
+        if (vertex == numVertices) {
+            if (isValidColoring(coloring)) {
+                int usedColors = maxColorUsed + 1;
+                if (usedColors < minColors) {
+                    minColors = usedColors;
+                    bestColoring = coloring;
+                }
+            }
+            return;
+        }
+
+        // Pruning: if we already used more colors than best found, skip
+        if (maxColorUsed + 1 >= minColors) {
+            return;
+        }
+
+        // Try all colors from 0 to maxColorUsed + 1
+        for (int color = 0; color <= maxColorUsed + 1; color++) {
+            coloring[vertex] = color;
+            
+            // Check if this color is valid for current vertex
+            bool valid = true;
+            for (int neighbor : adj[vertex]) {
+                if (neighbor < vertex && coloring[neighbor] == color) {
+                    valid = false;
+                    break;
+                }
+            }
+            
+            if (valid) {
+                bruteForceDFS(vertex + 1, coloring, max(maxColorUsed, color));
+            }
+        }
+    }
+
+public:
+    Graph() : numVertices(0), minColors(INT_MAX) {}
+
+    void readGraph(ifstream& infile) {
+        // Read number of vertices
+        if (!(infile >> numVertices)) {
+            numVertices = -1; // Signal end of file
+            return;
+        }
+        infile.ignore(); // Ignore newline after number
+
+        adj.clear();
+        adj.resize(numVertices);
+        bestColoring.clear();
+        bestColoring.resize(numVertices, -1);
+        minColors = INT_MAX;
+
+        // Read adjacency lists
+        for (int i = 0; i < numVertices; i++) {
+            string line;
+            getline(infile, line);
+            
+            if (line.empty()) continue;
+
+            stringstream ss(line);
+            int neighbor;
+            while (ss >> neighbor) {
+                adj[i].push_back(neighbor);
+            }
+        }
+    }
+
+    void solveBruteForce() {
+        if (numVertices == 0) {
+            minColors = 0;
+            return;
+        }
+
+        vector<int> coloring(numVertices, -1);
+        bruteForceDFS(0, coloring, -1);
+    }
+
+    bool isColoringCorrect() {
+        // Check if the coloring is valid (no adjacent vertices have same color)
+        for (int u = 0; u < numVertices; u++) {
+            for (int v : adj[u]) {
+                if (bestColoring[u] == bestColoring[v]) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    void writeResult(ofstream& outfile) {
+        // Write number of nodes first
+        outfile << numVertices << endl;
+        
+        // Write chromatic number followed by correctness bit
+        int correct = isColoringCorrect() ? 1 : 0;
+        outfile << minColors << " " << correct << endl;
+        
+        // Write coloring
+        for (int i = 0; i < numVertices; i++) {
+            outfile << i << " " << bestColoring[i] << endl;
+        }
+    }
+
+    int getNumVertices() const {
+        return numVertices;
+    }
+
+    int getChromaticNumber() const {
+        return minColors;
+    }
+};
+
+int main(int argc, char* argv[]) {
+    if (argc != 3) {
+        cerr << "Usage: " << argv[0] << " <input_test_file> <output_ref_file>" << endl;
+        cerr << "Example: " << argv[0] << " tests/raw_tests_1_9 ref/raw_tests_1_9_ref" << endl;
+        return 1;
+    }
+
+    string inputFile = argv[1];
+    string outputFile = argv[2];
+
+    ifstream infile(inputFile);
+    if (!infile) {
+        cerr << "Error: Could not open input file " << inputFile << endl;
+        return 1;
+    }
+
+    ofstream outfile(outputFile);
+    if (!outfile) {
+        cerr << "Error: Could not create output file " << outputFile << endl;
+        return 1;
+    }
+
+    cout << "Processing file: " << inputFile << endl;
+    cout << "Output file: " << outputFile << endl;
+    cout << "=" << string(60, '=') << endl;
+
+    int graphCount = 0;
+    
+    while (true) {
+        Graph g;
+        g.readGraph(infile);
+        
+        // Check if we reached end of file
+        if (g.getNumVertices() == -1) {
+            break;
+        }
+
+        graphCount++;
+        cout << "Graph " << graphCount << ": " << g.getNumVertices() << " vertices... ";
+        cout.flush();
+
+        // Solve using brute force
+        g.solveBruteForce();
+
+        // Write result
+        g.writeResult(outfile);
+
+        cout << "χ = " << g.getChromaticNumber() << endl;
+    }
+
+    infile.close();
+    
+    // Write total count at the end
+    outfile << graphCount << endl;
+    outfile.close();
+
+    cout << "=" << string(60, '=') << endl;
+    cout << "Processed " << graphCount << " graphs" << endl;
+    cout << "Results saved to: " << outputFile << endl;
+
+    return 0;
+}
