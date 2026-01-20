@@ -1,10 +1,13 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
-#include <set>
 #include <sstream>
 #include <string>
+#include <climits>
 #include <algorithm>
+#include <random>
+#include <ctime>
+#include <chrono>
 
 using namespace std;
 
@@ -13,6 +16,14 @@ private:
     int numVertices;
     vector<vector<int>> adj;
     vector<int> colors;
+    
+    // Genetic Algorithm parameters
+    const int POPULATION_SIZE = 100;
+    const int MAX_GENERATIONS = 500;
+    const double MUTATION_RATE = 0.1;
+    const double CROSSOVER_RATE = 0.8;
+    
+    mt19937 rng;
 
     bool isColoringCorrect() {
         // Check if the coloring is valid (no adjacent vertices have same color)
@@ -26,28 +37,114 @@ private:
         return true;
     }
 
-    int countUncoloredNeighbors(int vertex, const vector<bool>& colored) {
-        int count = 0;
-        for (int neighbor : adj[vertex]) {
-            if (!colored[neighbor]) {
-                count++;
+    int countConflicts(const vector<int>& coloring) {
+        // Count number of edges with both endpoints same color
+        int conflicts = 0;
+        for (int u = 0; u < numVertices; u++) {
+            for (int v : adj[u]) {
+                if (u < v && coloring[u] == coloring[v]) {
+                    conflicts++;
+                }
             }
         }
-        return count;
+        return conflicts;
     }
 
-    int countNeighborsInSet(int vertex, const set<int>& vertexSet) {
-        int count = 0;
-        for (int neighbor : adj[vertex]) {
-            if (vertexSet.count(neighbor)) {
-                count++;
+    int getNumColors(const vector<int>& coloring) {
+        int maxColor = -1;
+        for (int color : coloring) {
+            maxColor = max(maxColor, color);
+        }
+        return maxColor + 1;
+    }
+
+    double fitness(const vector<int>& coloring) {
+        // Fitness = prioritize fewer conflicts, then fewer colors
+        int conflicts = countConflicts(coloring);
+        int numColors = getNumColors(coloring);
+        
+        // If no conflicts, fitness is based on number of colors (lower is better)
+        // If conflicts exist, heavily penalize
+        if (conflicts == 0) {
+            return 1000.0 / numColors;
+        } else {
+            return 1.0 / (conflicts + 1);
+        }
+    }
+
+    vector<int> randomColoring(int maxColors) {
+        vector<int> coloring(numVertices);
+        uniform_int_distribution<int> dist(0, maxColors - 1);
+        for (int i = 0; i < numVertices; i++) {
+            coloring[i] = dist(rng);
+        }
+        return coloring;
+    }
+
+    vector<int> greedyColoring() {
+        // Start with a greedy solution
+        vector<int> coloring(numVertices, -1);
+        for (int v = 0; v < numVertices; v++) {
+            vector<bool> usedColors(numVertices, false);
+            for (int neighbor : adj[v]) {
+                if (coloring[neighbor] != -1) {
+                    usedColors[coloring[neighbor]] = true;
+                }
+            }
+            for (int c = 0; c < numVertices; c++) {
+                if (!usedColors[c]) {
+                    coloring[v] = c;
+                    break;
+                }
             }
         }
-        return count;
+        return coloring;
+    }
+
+    vector<int> crossover(const vector<int>& parent1, const vector<int>& parent2) {
+        vector<int> child(numVertices);
+        uniform_int_distribution<int> dist(0, 1);
+        
+        // Uniform crossover - each gene randomly from one parent
+        for (int i = 0; i < numVertices; i++) {
+            child[i] = (dist(rng) == 0) ? parent1[i] : parent2[i];
+        }
+        
+        return child;
+    }
+
+    void mutate(vector<int>& coloring, int maxColors) {
+        uniform_real_distribution<double> prob(0.0, 1.0);
+        uniform_int_distribution<int> colorDist(0, maxColors - 1);
+        
+        for (int i = 0; i < numVertices; i++) {
+            if (prob(rng) < MUTATION_RATE) {
+                coloring[i] = colorDist(rng);
+            }
+        }
+    }
+
+    int selectParent(const vector<vector<int>>& population, const vector<double>& fitnesses) {
+        // Tournament selection
+        uniform_int_distribution<int> dist(0, population.size() - 1);
+        
+        int tournamentSize = 3;
+        int best = dist(rng);
+        double bestFitness = fitnesses[best];
+        
+        for (int i = 1; i < tournamentSize; i++) {
+            int candidate = dist(rng);
+            if (fitnesses[candidate] > bestFitness) {
+                best = candidate;
+                bestFitness = fitnesses[candidate];
+            }
+        }
+        
+        return best;
     }
 
 public:
-    Graph() : numVertices(0) {}
+    Graph() : numVertices(0), rng(time(0)) {}
 
     void readGraph(ifstream& infile) {
         // Read number of vertices
@@ -77,94 +174,87 @@ public:
         }
     }
 
-    void rlfColoring() {
+    void geneticAlgorithmColoring() {
         if (numVertices == 0) return;
 
-        vector<bool> colored(numVertices, false);
-        int currentColor = 0;
-        int coloredCount = 0;
-
-        while (coloredCount < numVertices) {
-            // Find an independent set to color with currentColor
-            set<int> independentSet;
-            set<int> candidates;
+        // Start with upper bound on colors (greedy solution)
+        vector<int> greedySolution = greedyColoring();
+        int maxColors = getNumColors(greedySolution);
+        
+        // Try to reduce number of colors
+        int bestNumColors = maxColors;
+        vector<int> bestSolution = greedySolution;
+        
+        // Try reducing colors iteratively
+        for (int targetColors = maxColors; targetColors >= 2; targetColors--) {
+            // Initialize population
+            vector<vector<int>> population;
             
-            // Initialize candidates with all uncolored vertices
-            for (int i = 0; i < numVertices; i++) {
-                if (!colored[i]) {
-                    candidates.insert(i);
-                }
+            // Add greedy solution (adjusted to target colors)
+            population.push_back(bestSolution);
+            
+            // Add random solutions
+            for (int i = 1; i < POPULATION_SIZE; i++) {
+                population.push_back(randomColoring(targetColors));
             }
-
-            // Build independent set greedily
-            while (!candidates.empty()) {
-                // Find vertex in candidates with maximum uncolored degree
-                int maxDegree = -1;
-                int selectedVertex = -1;
-
-                for (int v : candidates) {
-                    int degree = countUncoloredNeighbors(v, colored);
-                    if (degree > maxDegree) {
-                        maxDegree = degree;
-                        selectedVertex = v;
+            
+            bool foundValid = false;
+            
+            // Evolve population
+            for (int gen = 0; gen < MAX_GENERATIONS; gen++) {
+                // Calculate fitness for all individuals
+                vector<double> fitnesses;
+                for (const auto& individual : population) {
+                    fitnesses.push_back(fitness(individual));
+                }
+                
+                // Check if we found a valid coloring
+                for (int i = 0; i < POPULATION_SIZE; i++) {
+                    if (countConflicts(population[i]) == 0) {
+                        bestSolution = population[i];
+                        bestNumColors = targetColors;
+                        foundValid = true;
+                        break;
                     }
                 }
-
-                if (selectedVertex == -1) break;
-
-                // Add selected vertex to independent set
-                independentSet.insert(selectedVertex);
-                colors[selectedVertex] = currentColor;
-                colored[selectedVertex] = true;
-                coloredCount++;
-
-                // Remove selected vertex and its neighbors from candidates
-                candidates.erase(selectedVertex);
-                for (int neighbor : adj[selectedVertex]) {
-                    candidates.erase(neighbor);
-                }
-
-                // If no more candidates, done with this color
-                if (candidates.empty()) break;
-
-                // From remaining candidates, select vertex with most neighbors in independent set
-                maxDegree = -1;
-                selectedVertex = -1;
-
-                for (int v : candidates) {
-                    int neighborsInSet = countNeighborsInSet(v, independentSet);
+                
+                if (foundValid) break;
+                
+                // Create new population
+                vector<vector<int>> newPopulation;
+                
+                // Elitism - keep best individual
+                int bestIdx = max_element(fitnesses.begin(), fitnesses.end()) - fitnesses.begin();
+                newPopulation.push_back(population[bestIdx]);
+                
+                // Generate rest of population
+                uniform_real_distribution<double> prob(0.0, 1.0);
+                
+                while (newPopulation.size() < POPULATION_SIZE) {
+                    int parent1 = selectParent(population, fitnesses);
+                    int parent2 = selectParent(population, fitnesses);
                     
-                    // We want vertices with few connections to independent set
-                    // (can still be added to it)
-                    if (neighborsInSet == 0) {
-                        int degree = countUncoloredNeighbors(v, colored);
-                        if (degree > maxDegree) {
-                            maxDegree = degree;
-                            selectedVertex = v;
-                        }
+                    vector<int> child;
+                    if (prob(rng) < CROSSOVER_RATE) {
+                        child = crossover(population[parent1], population[parent2]);
+                    } else {
+                        child = population[parent1];
                     }
+                    
+                    mutate(child, targetColors);
+                    newPopulation.push_back(child);
                 }
-
-                // If we found a vertex with no neighbors in independent set, continue
-                if (selectedVertex != -1) {
-                    independentSet.insert(selectedVertex);
-                    colors[selectedVertex] = currentColor;
-                    colored[selectedVertex] = true;
-                    coloredCount++;
-
-                    candidates.erase(selectedVertex);
-                    for (int neighbor : adj[selectedVertex]) {
-                        candidates.erase(neighbor);
-                    }
-                } else {
-                    // No more vertices can be added to this independent set
-                    break;
-                }
+                
+                population = newPopulation;
             }
-
-            // Move to next color
-            currentColor++;
+            
+            // If we couldn't find valid coloring with targetColors, stop trying fewer
+            if (!foundValid) {
+                break;
+            }
         }
+        
+        colors = bestSolution;
     }
 
     int getChromaticNumber() const {
@@ -178,16 +268,15 @@ public:
     }
 
     void writeResult(ofstream& outfile) {
-        // Write number of nodes first
-        outfile << numVertices << endl;
+        // Check if coloring is correct
+        int correct = isColoringCorrect();
         
-        // Write chromatic number followed by correctness bit
-        int correct = isColoringCorrect() ? 1 : 0;
-        outfile << getChromaticNumber() << " " << correct << endl;
-        
-        // Write coloring
-        for (int i = 0; i < numVertices; i++) {
-            outfile << i << " " << colors[i] << endl;
+        if (correct) {
+            // Output chromatic number
+            outfile << getChromaticNumber() << endl;
+        } else {
+            // Output INT_MAX for invalid coloring
+            outfile << INT_MAX << endl;
         }
     }
 
@@ -199,7 +288,7 @@ public:
 int main(int argc, char* argv[]) {
     if (argc != 3) {
         cerr << "Usage: " << argv[0] << " <input_test_file> <output_file>" << endl;
-        cerr << "Example: " << argv[0] << " tests/raw_tests_1_9 outputs/rlf_coloring/raw_outputs_1_9" << endl;
+        cerr << "Example: " << argv[0] << " tests/raw_tests_1_9 outputs/genetic_coloring/raw_outputs_1_9" << endl;
         return 1;
     }
 
@@ -217,6 +306,13 @@ int main(int argc, char* argv[]) {
         cerr << "Error: Could not create output file " << outputFile << endl;
         return 1;
     }
+
+    ofstream timefile("time.csv", ios::app);
+    if (!timefile) {
+        cerr << "Error: Could not open time.csv file" << endl;
+        return 1;
+    }
+    timefile << "method,time,nodes" << endl;
 
     cout << "Processing file: " << inputFile << endl;
     cout << "Output file: " << outputFile << endl;
@@ -237,11 +333,16 @@ int main(int argc, char* argv[]) {
         cout << "Graph " << graphCount << ": " << g.getNumVertices() << " vertices... ";
         cout.flush();
 
-        // Solve using RLF algorithm
-        g.rlfColoring();
+        // Solve using Genetic Algorithm
+        auto start = chrono::high_resolution_clock::now();
+        g.geneticAlgorithmColoring();
+        auto end = chrono::high_resolution_clock::now();
+        chrono::duration<double, milli> elapsed = end - start;
 
         // Write result
         g.writeResult(outfile);
+
+        timefile << "RLF," << elapsed.count() << "," << g.getNumVertices() << endl;
 
         cout << "χ = " << g.getChromaticNumber() << endl;
     }
@@ -251,6 +352,7 @@ int main(int argc, char* argv[]) {
     // Write total count at the end
     outfile << graphCount << endl;
     outfile.close();
+    timefile.close();
 
     cout << "=" << string(60, '=') << endl;
     cout << "Processed " << graphCount << " graphs" << endl;

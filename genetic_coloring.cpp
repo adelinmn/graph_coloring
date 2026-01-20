@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <random>
 #include <ctime>
+#include <chrono>
 
 using namespace std;
 
@@ -306,6 +307,13 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    ofstream timefile("time.csv", ios::app);
+    if (!timefile) {
+        cerr << "Error: Could not open time.csv file" << endl;
+        return 1;
+    }
+    timefile << "method,time,nodes" << endl;
+
     cout << "Processing file: " << inputFile << endl;
     cout << "Output file: " << outputFile << endl;
     cout << "=" << string(60, '=') << endl;
@@ -326,10 +334,15 @@ int main(int argc, char* argv[]) {
         cout.flush();
 
         // Solve using Genetic Algorithm
+        auto start = chrono::high_resolution_clock::now();
         g.geneticAlgorithmColoring();
+        auto end = chrono::high_resolution_clock::now();
+        chrono::duration<double, milli> elapsed = end - start;
 
         // Write result
         g.writeResult(outfile);
+
+        timefile << "Genetic," << elapsed.count() << "," << g.getNumVertices() << endl;
 
         cout << "χ = " << g.getChromaticNumber() << endl;
     }
@@ -339,6 +352,7 @@ int main(int argc, char* argv[]) {
     // Write total count at the end
     outfile << graphCount << endl;
     outfile.close();
+    timefile.close();
 
     cout << "=" << string(60, '=') << endl;
     cout << "Processed " << graphCount << " graphs" << endl;

@@ -149,28 +149,28 @@ def main():
     
     # Generate test files
     generate_test_file(
-        os.path.join(output_dir, "planar_tests_1_9"),
+        os.path.join(output_dir, "planar_tests_1_9.in"),
         num_graphs=10,
         min_vertices=1,
         max_vertices=9
     )
     
     generate_test_file(
-        os.path.join(output_dir, "planar_tests_10_199"),
+        os.path.join(output_dir, "planar_tests_10_199.in"),
         num_graphs=10,
         min_vertices=10,
         max_vertices=199
     )
     
     generate_test_file(
-        os.path.join(output_dir, "planar_tests_200_499"),
+        os.path.join(output_dir, "planar_tests_200_499.in"),
         num_graphs=10,
         min_vertices=200,
         max_vertices=499
     )
     
     generate_test_file(
-        os.path.join(output_dir, "planar_tests_500_999"),
+        os.path.join(output_dir, "planar_tests_500_999.in"),
         num_graphs=10,
         min_vertices=500,
         max_vertices=999

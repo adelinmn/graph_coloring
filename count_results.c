@@ -3,58 +3,70 @@
 #include <string.h>
 #include <dirent.h>
 #include <sys/stat.h>
+#include <limits.h>
 
 #define MAX_PATH 512
 #define MAX_ALGORITHMS 20
+#define MAX_GRAPHS 10000
 
 typedef struct {
     char name[256];
     int total_graphs;
-    int failed_graphs;
+    int optimal_graphs;
+    int suboptimal_graphs;
 } AlgorithmStats;
 
-int count_graphs_in_file(const char* filepath, int* failed_count) {
+int read_chromatic_numbers(const char* filepath, int* chromatic_array, int max_graphs) {
     FILE* fp = fopen(filepath, "r");
     if (!fp) {
-        fprintf(stderr, "Warning: Could not open file %s\n", filepath);
         return 0;
     }
 
-    int total_graphs = 0;
-    int failed = 0;
+    int count = 0;
     char line[1024];
     
-    while (fgets(line, sizeof(line), fp)) {
-        int num_nodes;
-        
-        // First line should be number of nodes
-        if (sscanf(line, "%d", &num_nodes) == 1) {
-            // Read next line: chromatic_number correctness_bit
-            if (fgets(line, sizeof(line), fp)) {
-                int chromatic, correct;
-                if (sscanf(line, "%d %d", &chromatic, &correct) == 2) {
-                    total_graphs++;
-                    if (correct == 0) {
-                        failed++;
-                    }
-                    
-                    // Skip exactly num_nodes lines (the vertex-color pairs)
-                    for (int i = 0; i < num_nodes; i++) {
-                        if (!fgets(line, sizeof(line), fp)) {
-                            break;
-                        }
-                    }
-                }
-            }
+    while (fgets(line, sizeof(line), fp) && count < max_graphs) {
+        long chromatic;
+        if (sscanf(line, "%ld", &chromatic) == 1) {
+            chromatic_array[count++] = (int)chromatic;
         }
     }
 
     fclose(fp);
-    *failed_count = failed;
-    return total_graphs;
+    return count;
 }
 
-void process_algorithm_directory(const char* algo_dir, AlgorithmStats* stats) {
+void compare_with_reference(const char* algo_file, const char* ref_file, AlgorithmStats* stats) {
+    int algo_chromatic[MAX_GRAPHS];
+    int ref_chromatic[MAX_GRAPHS];
+    
+    int algo_count = read_chromatic_numbers(algo_file, algo_chromatic, MAX_GRAPHS);
+    int ref_count = read_chromatic_numbers(ref_file, ref_chromatic, MAX_GRAPHS);
+    
+    if (algo_count == 0 || ref_count == 0) {
+        fprintf(stderr, "Warning: Could not read from %s or %s\n", algo_file, ref_file);
+        return;
+    }
+
+    int min_count = algo_count < ref_count ? algo_count : ref_count;
+    
+    for (int i = 0; i < min_count; i++) {
+        if (algo_chromatic[i] == INT_MAX || algo_chromatic[i] >= 2147483647) {
+            continue; // Skip invalid results
+        }
+
+        if (algo_chromatic[i] == ref_chromatic[i]) {
+            stats->optimal_graphs++;
+        } else if (algo_chromatic[i] > ref_chromatic[i]) {
+            stats->suboptimal_graphs++;
+        }
+    }
+
+    // Update total_graphs to be the sum of valid results
+    stats->total_graphs = stats->optimal_graphs + stats->suboptimal_graphs;
+}
+
+void process_algorithm_directory(const char* algo_dir, const char* refs_dir, AlgorithmStats* stats) {
     DIR* dir = opendir(algo_dir);
     if (!dir) {
         fprintf(stderr, "Warning: Could not open directory %s\n", algo_dir);
@@ -63,22 +75,30 @@ void process_algorithm_directory(const char* algo_dir, AlgorithmStats* stats) {
 
     struct dirent* entry;
     while ((entry = readdir(dir)) != NULL) {
-        // Skip . and ..
         if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
             continue;
         }
 
-        // Build full path
-        char filepath[MAX_PATH];
-        snprintf(filepath, MAX_PATH, "%s/%s", algo_dir, entry->d_name);
+        char algo_filepath[MAX_PATH];
+        snprintf(algo_filepath, MAX_PATH, "%s/%s", algo_dir, entry->d_name);
 
-        // Check if it's a regular file
         struct stat st;
-        if (stat(filepath, &st) == 0 && S_ISREG(st.st_mode)) {
-            int failed = 0;
-            int graphs = count_graphs_in_file(filepath, &failed);
-            stats->total_graphs += graphs;
-            stats->failed_graphs += failed;
+        if (stat(algo_filepath, &st) == 0 && S_ISREG(st.st_mode)) {
+            char ref_name[256];
+            strncpy(ref_name, entry->d_name, sizeof(ref_name) - 1);
+            ref_name[sizeof(ref_name) - 1] = '\0';
+            
+            char* out_pos = strstr(ref_name, ".out");
+            if (out_pos) {
+                strcpy(out_pos, ".ref");
+            }
+            
+            char ref_filepath[MAX_PATH];
+            snprintf(ref_filepath, MAX_PATH, "%s/%s", refs_dir, ref_name);
+            
+            if (stat(ref_filepath, &st) == 0) {
+                compare_with_reference(algo_filepath, ref_filepath, stats);
+            }
         }
     }
 
@@ -87,54 +107,39 @@ void process_algorithm_directory(const char* algo_dir, AlgorithmStats* stats) {
 
 int main() {
     const char* outputs_dir = "outputs";
+    const char* refs_dir = "refs";
     AlgorithmStats algorithms[MAX_ALGORITHMS];
     int num_algorithms = 0;
 
-    // Open outputs directory
+    struct stat st;
+    if (stat(refs_dir, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        fprintf(stderr, "Error: refs directory not found!\n");
+        return 1;
+    }
+
     DIR* dir = opendir(outputs_dir);
     if (!dir) {
         fprintf(stderr, "Error: Could not open outputs directory\n");
         return 1;
     }
 
-    printf("============================================================\n");
-    printf("COUNTING GRAPHS AND FAILURES FOR EACH ALGORITHM\n");
-    printf("============================================================\n\n");
-
-    // Iterate through subdirectories (each is an algorithm)
     struct dirent* entry;
     while ((entry = readdir(dir)) != NULL) {
-        // Skip . and ..
         if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
             continue;
         }
 
-        // Build full path
         char algo_path[MAX_PATH];
         snprintf(algo_path, MAX_PATH, "%s/%s", outputs_dir, entry->d_name);
 
-        // Check if it's a directory
-        struct stat st;
         if (stat(algo_path, &st) == 0 && S_ISDIR(st.st_mode)) {
-            printf("Processing: %s\n", entry->d_name);
-
-            // Initialize stats for this algorithm
-            AlgorithmStats stats;
+            AlgorithmStats stats = {0};
             strncpy(stats.name, entry->d_name, sizeof(stats.name) - 1);
             stats.name[sizeof(stats.name) - 1] = '\0';
-            stats.total_graphs = 0;
-            stats.failed_graphs = 0;
 
-            // Process all files in this algorithm's directory
-            process_algorithm_directory(algo_path, &stats);
+            process_algorithm_directory(algo_path, refs_dir, &stats);
 
             algorithms[num_algorithms++] = stats;
-
-            printf("  Total graphs: %d\n", stats.total_graphs);
-            printf("  Failed: %d\n", stats.failed_graphs);
-            printf("  Success rate: %.2f%%\n\n", 
-                   stats.total_graphs > 0 ? 
-                   100.0 * (stats.total_graphs - stats.failed_graphs) / stats.total_graphs : 0.0);
 
             if (num_algorithms >= MAX_ALGORITHMS) {
                 fprintf(stderr, "Warning: Maximum number of algorithms reached\n");
@@ -145,68 +150,15 @@ int main() {
 
     closedir(dir);
 
-    // Print summary table
-    printf("============================================================\n");
-    printf("SUMMARY TABLE\n");
-    printf("============================================================\n\n");
-    printf("%-25s %10s %10s %12s\n", "Algorithm", "Total", "Failed", "Success %");
+    printf("%-25s %8s %10s %12s\n", "Algorithm", "Total", "Optimal", "Suboptimal");
     printf("------------------------------------------------------------\n");
 
     for (int i = 0; i < num_algorithms; i++) {
-        double success_rate = algorithms[i].total_graphs > 0 ? 
-            100.0 * (algorithms[i].total_graphs - algorithms[i].failed_graphs) / 
-            algorithms[i].total_graphs : 0.0;
-
-        printf("%-25s %10d %10d %11.2f%%\n", 
+        printf("%-25s %8d %10d %12d\n", 
                algorithms[i].name, 
                algorithms[i].total_graphs, 
-               algorithms[i].failed_graphs, 
-               success_rate);
-    }
-
-    printf("\n");
-
-    // Write to file
-    FILE* outfile = fopen("algorithm_results", "w");
-    if (outfile) {
-        fprintf(outfile, "GRAPH COLORING ALGORITHM RESULTS\n");
-        fprintf(outfile, "============================================================\n\n");
-
-        for (int i = 0; i < num_algorithms; i++) {
-            double success_rate = algorithms[i].total_graphs > 0 ? 
-                100.0 * (algorithms[i].total_graphs - algorithms[i].failed_graphs) / 
-                algorithms[i].total_graphs : 0.0;
-
-            fprintf(outfile, "%s:\n", algorithms[i].name);
-            fprintf(outfile, "  Total graphs tested: %d\n", algorithms[i].total_graphs);
-            fprintf(outfile, "  Failed graphs: %d\n", algorithms[i].failed_graphs);
-            fprintf(outfile, "  Successful graphs: %d\n", 
-                    algorithms[i].total_graphs - algorithms[i].failed_graphs);
-            fprintf(outfile, "  Success rate: %.2f%%\n\n", success_rate);
-        }
-
-        fprintf(outfile, "============================================================\n");
-        fprintf(outfile, "SUMMARY TABLE\n");
-        fprintf(outfile, "============================================================\n\n");
-        fprintf(outfile, "%-25s %10s %10s %12s\n", "Algorithm", "Total", "Failed", "Success %");
-        fprintf(outfile, "------------------------------------------------------------\n");
-
-        for (int i = 0; i < num_algorithms; i++) {
-            double success_rate = algorithms[i].total_graphs > 0 ? 
-                100.0 * (algorithms[i].total_graphs - algorithms[i].failed_graphs) / 
-                algorithms[i].total_graphs : 0.0;
-
-            fprintf(outfile, "%-25s %10d %10d %11.2f%%\n", 
-                   algorithms[i].name, 
-                   algorithms[i].total_graphs, 
-                   algorithms[i].failed_graphs, 
-                   success_rate);
-        }
-
-        fclose(outfile);
-        printf("Results written to: algorithm_results\n");
-    } else {
-        fprintf(stderr, "Warning: Could not write to algorithm_results file\n");
+               algorithms[i].optimal_graphs,
+               algorithms[i].suboptimal_graphs);
     }
 
     return 0;

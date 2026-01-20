@@ -69,12 +69,12 @@ echo ""
 
 # List of feasible test files for brute force (only graphs with ≤9 vertices)
 FEASIBLE_FILES=(
-    "tests/raw_tests_1_9"
-    "tests/chord_tests_1_9"
-    "tests/planar_tests_1_9"
-    "tests/sparse_tests_1_9"
-    "tests/bipartite_tests_1_9"
-    "tests/complete_tests_1_9"
+    "tests/raw_tests_1_9.in"
+    "tests/chord_tests_1_9.in"
+    "tests/planar_tests_1_9.in"
+    "tests/sparse_tests_1_9.in"
+    "tests/bipartite_tests_1_9.in"
+    "tests/complete_tests_1_9.in"
 )
 
 bf_total=0
@@ -90,7 +90,7 @@ for input_file in "${FEASIBLE_FILES[@]}"; do
     bf_total=$((bf_total + 1))
     
     filename=$(basename "$input_file")
-    output_filename="${filename/tests/outputs}"
+    output_filename="${filename/.in/.out}"
     output_file="outputs/brute_force_coloring/${output_filename}"
     
     echo "Processing: $input_file"
@@ -117,33 +117,33 @@ echo ""
 
 # List of all test files for greedy
 ALL_TEST_FILES=(
-    "tests/raw_tests_1_9"
-    "tests/raw_tests_10_199"
-    "tests/raw_tests_200_499"
-    "tests/raw_tests_500_999"
-    "tests/chord_tests_1_9"
-    "tests/chord_tests_10_199"
-    "tests/chord_tests_200_499"
-    "tests/chord_tests_500_999"
-    "tests/planar_tests_1_9"
-    "tests/planar_tests_10_199"
-    "tests/planar_tests_200_499"
-    "tests/planar_tests_500_999"
-    "tests/sparse_tests_1_9"
-    "tests/sparse_tests_10_199"
-    "tests/sparse_tests_200_499"
-    "tests/sparse_tests_500_999"
-    "tests/bipartite_tests_1_9"
-    "tests/bipartite_tests_10_199"
-    "tests/bipartite_tests_200_499"
-    "tests/bipartite_tests_500_999"
-    "tests/complete_tests_1_9"
-    "tests/complete_tests_10_99"
-    "tests/complete_tests_100_199"
-    "tests/complete_tests_200_499"
-    "tests/mycielski_tests"
-    "tests/kneser_tests"
-    "tests/hard_tests"
+    "tests/raw_tests_1_9.in"
+    "tests/raw_tests_10_199.in"
+    "tests/raw_tests_200_499.in"
+    "tests/raw_tests_500_999.in"
+    "tests/chord_tests_1_9.in"
+    "tests/chord_tests_10_199.in"
+    "tests/chord_tests_200_499.in"
+    "tests/chord_tests_500_999.in"
+    "tests/planar_tests_1_9.in"
+    "tests/planar_tests_10_199.in"
+    "tests/planar_tests_200_499.in"
+    "tests/planar_tests_500_999.in"
+    "tests/sparse_tests_1_9.in"
+    "tests/sparse_tests_10_199.in"
+    "tests/sparse_tests_200_499.in"
+    "tests/sparse_tests_500_999.in"
+    "tests/bipartite_tests_1_9.in"
+    "tests/bipartite_tests_10_199.in"
+    "tests/bipartite_tests_200_499.in"
+    "tests/bipartite_tests_500_999.in"
+    "tests/complete_tests_1_9.in"
+    "tests/complete_tests_10_99.in"
+    "tests/complete_tests_100_199.in"
+    "tests/complete_tests_200_499.in"
+    "tests/mycielski_tests.in"
+    "tests/kneser_tests.in"
+    "tests/hard_tests.in"
 )
 
 greedy_total=0
@@ -159,7 +159,7 @@ for input_file in "${ALL_TEST_FILES[@]}"; do
     greedy_total=$((greedy_total + 1))
     
     filename=$(basename "$input_file")
-    output_filename="${filename/tests/outputs}"
+    output_filename="${filename/.in/.out}"
     output_file="outputs/greedy_coloring/${output_filename}"
     
     echo "Processing: $input_file"
@@ -197,7 +197,7 @@ for input_file in "${ALL_TEST_FILES[@]}"; do
     dsatur_total=$((dsatur_total + 1))
     
     filename=$(basename "$input_file")
-    output_filename="${filename/tests/outputs}"
+    output_filename="${filename/.in/.out}"
     output_file="outputs/dsatur_coloring/${output_filename}"
     
     echo "Processing: $input_file"
@@ -235,7 +235,7 @@ for input_file in "${ALL_TEST_FILES[@]}"; do
     wp_total=$((wp_total + 1))
     
     filename=$(basename "$input_file")
-    output_filename="${filename/tests/outputs}"
+    output_filename="${filename/.in/.out}"
     output_file="outputs/welshpowell_coloring/${output_filename}"
     
     echo "Processing: $input_file"
@@ -273,7 +273,7 @@ for input_file in "${ALL_TEST_FILES[@]}"; do
     rlf_total=$((rlf_total + 1))
     
     filename=$(basename "$input_file")
-    output_filename="${filename/tests/outputs}"
+    output_filename="${filename/.in/.out}"
     output_file="outputs/rlf_coloring/${output_filename}"
     
     echo "Processing: $input_file"
@@ -300,17 +300,17 @@ echo ""
 
 # List of smaller test files for genetic algorithm (to keep runtime reasonable)
 GENETIC_TEST_FILES=(
-    "tests/raw_tests_1_9"
-    "tests/chord_tests_1_9"
-    "tests/planar_tests_1_9"
-    "tests/sparse_tests_1_9"
-    "tests/bipartite_tests_1_9"
-    "tests/complete_tests_1_9"
-    "tests/raw_tests_10_199"
-    "tests/chord_tests_10_199"
-    "tests/planar_tests_10_199"
-    "tests/sparse_tests_10_199"
-    "tests/bipartite_tests_10_199"
+    "tests/raw_tests_1_9.in"
+    "tests/chord_tests_1_9.in"
+    "tests/planar_tests_1_9.in"
+    "tests/sparse_tests_1_9.in"
+    "tests/bipartite_tests_1_9.in"
+    "tests/complete_tests_1_9.in"
+    "tests/raw_tests_10_199.in"
+    "tests/chord_tests_10_199.in"
+    "tests/planar_tests_10_199.in"
+    "tests/sparse_tests_10_199.in"
+    "tests/bipartite_tests_10_199.in"
 )
 
 genetic_total=0
@@ -326,7 +326,7 @@ for input_file in "${GENETIC_TEST_FILES[@]}"; do
     genetic_total=$((genetic_total + 1))
     
     filename=$(basename "$input_file")
-    output_filename="${filename/tests/outputs}"
+    output_filename="${filename/.in/.out}"
     output_file="outputs/genetic_coloring/${output_filename}"
     
     echo "Processing: $input_file"

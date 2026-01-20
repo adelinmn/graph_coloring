@@ -1,0 +1,52 @@
+GRAPH COLORING ALGORITHM COMPARISON
+Compared against optimal brute force solutions
+============================================================
+
+greedy_coloring:
+  Total graphs tested: 178
+  Optimal solutions: 147 (82.58%)
+  Suboptimal solutions: 28
+  Invalid solutions: 0
+
+brute_force_coloring:
+  Total graphs tested: 60
+  Optimal solutions: 57 (95.00%)
+  Suboptimal solutions: 0
+  Invalid solutions: 0
+
+rlf_coloring:
+  Total graphs tested: 178
+  Optimal solutions: 147 (82.58%)
+  Suboptimal solutions: 28
+  Invalid solutions: 0
+
+dsatur_coloring:
+  Total graphs tested: 178
+  Optimal solutions: 174 (97.75%)
+  Suboptimal solutions: 1
+  Invalid solutions: 0
+
+welshpowell_coloring:
+  Total graphs tested: 178
+  Optimal solutions: 144 (80.90%)
+  Suboptimal solutions: 30
+  Invalid solutions: 0
+
+genetic_coloring:
+  Total graphs tested: 110
+  Optimal solutions: 17 (15.45%)
+  Suboptimal solutions: 35
+  Invalid solutions: 0
+
+============================================================
+SUMMARY TABLE
+============================================================
+
+Algorithm                    Total    Optimal   Suboptimal    Invalid
+------------------------------------------------------------------------
+greedy_coloring                178        147           28          0
+brute_force_coloring            60         57            0          0
+rlf_coloring                   178        147           28          0
+dsatur_coloring                178        174            1          0
+welshpowell_coloring           178        144           30          0
+genetic_coloring               110         17           35          0

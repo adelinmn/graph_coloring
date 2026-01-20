@@ -96,7 +96,7 @@ def main():
         (11, 5),  # 462 vertices, χ = 3
     ]
     
-    output_file = os.path.join(output_dir, "kneser_tests")
+    output_file = os.path.join(output_dir, "kneser_tests.in")
     
     with open(output_file, 'w') as f:
         for n, k in kneser_configs:

@@ -177,7 +177,7 @@ def main():
     output_dir = "tests"
     os.makedirs(output_dir, exist_ok=True)
     
-    output_file = os.path.join(output_dir, "hard_tests")
+    output_file = os.path.join(output_dir, "hard_tests.in")
     
     print("=" * 60)
     print("GENERATING HARD TEST GRAPHS")

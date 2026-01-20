@@ -4,6 +4,7 @@
 #include <sstream>
 #include <climits>
 #include <string>
+#include <chrono>
 
 using namespace std;
 
@@ -116,16 +117,15 @@ public:
     }
 
     void writeResult(ofstream& outfile) {
-        // Write number of nodes first
-        outfile << numVertices << endl;
+        // Check if coloring is correct
+        int correct = isColoringCorrect();
         
-        // Write chromatic number followed by correctness bit
-        int correct = isColoringCorrect() ? 1 : 0;
-        outfile << minColors << " " << correct << endl;
-        
-        // Write coloring
-        for (int i = 0; i < numVertices; i++) {
-            outfile << i << " " << bestColoring[i] << endl;
+        if (correct) {
+            // Output chromatic number
+            outfile << minColors << endl;
+        } else {
+            // Output INT_MAX for invalid coloring
+            outfile << INT_MAX << endl;
         }
     }
 
@@ -160,6 +160,13 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    ofstream timefile("time.csv", ios::app);
+    if (!timefile) {
+        cerr << "Error: Could not open time.csv file" << endl;
+        return 1;
+    }
+    timefile << "method,time,nodes" << endl;
+
     cout << "Processing file: " << inputFile << endl;
     cout << "Output file: " << outputFile << endl;
     cout << "=" << string(60, '=') << endl;
@@ -180,15 +187,21 @@ int main(int argc, char* argv[]) {
         cout.flush();
 
         // Solve using brute force
+        auto start = chrono::high_resolution_clock::now();
         g.solveBruteForce();
+        auto end = chrono::high_resolution_clock::now();
+        chrono::duration<double, milli> elapsed = end - start;
 
         // Write result
         g.writeResult(outfile);
+
+        timefile << "BruteForce," << elapsed.count() << "," << g.getNumVertices() << endl;
 
         cout << "χ = " << g.getChromaticNumber() << endl;
     }
 
     infile.close();
+    timefile.close();
     
     // Write total count at the end
     outfile << graphCount << endl;

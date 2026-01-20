@@ -68,7 +68,7 @@ def main():
     
     # Generate test files
     generate_test_file(
-        os.path.join(output_dir, "complete_tests_1_9"),
+        os.path.join(output_dir, "complete_tests_1_9.in"),
         num_graphs=10,
         min_vertices=1,
         max_vertices=9
@@ -76,21 +76,21 @@ def main():
     
     # For larger complete graphs, limit the size as they become very dense
     generate_test_file(
-        os.path.join(output_dir, "complete_tests_10_99"),
+        os.path.join(output_dir, "complete_tests_10_99.in"),
         num_graphs=10,
         min_vertices=10,
         max_vertices=99
     )
     
     generate_test_file(
-        os.path.join(output_dir, "complete_tests_100_199"),
+        os.path.join(output_dir, "complete_tests_100_199.in"),
         num_graphs=10,
         min_vertices=100,
         max_vertices=199
     )
     
     generate_test_file(
-        os.path.join(output_dir, "complete_tests_200_499"),
+        os.path.join(output_dir, "complete_tests_200_499.in"),
         num_graphs=10,
         min_vertices=200,
         max_vertices=499

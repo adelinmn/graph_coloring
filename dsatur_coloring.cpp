@@ -4,7 +4,9 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <climits>
 #include <algorithm>
+#include <chrono>
 
 using namespace std;
 
@@ -141,16 +143,15 @@ public:
     }
 
     void writeResult(ofstream& outfile) {
-        // Write number of nodes first
-        outfile << numVertices << endl;
+        // Check if coloring is correct
+        int correct = isColoringCorrect();
         
-        // Write chromatic number followed by correctness bit
-        int correct = isColoringCorrect() ? 1 : 0;
-        outfile << getChromaticNumber() << " " << correct << endl;
-        
-        // Write coloring
-        for (int i = 0; i < numVertices; i++) {
-            outfile << i << " " << colors[i] << endl;
+        if (correct) {
+            // Output chromatic number
+            outfile << getChromaticNumber() << endl;
+        } else {
+            // Output INT_MAX for invalid coloring
+            outfile << INT_MAX << endl;
         }
     }
 
@@ -181,6 +182,13 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    ofstream timefile("time.csv", ios::app);
+    if (!timefile) {
+        cerr << "Error: Could not open time.csv file" << endl;
+        return 1;
+    }
+    timefile << "method,time,nodes" << endl;
+
     cout << "Processing file: " << inputFile << endl;
     cout << "Output file: " << outputFile << endl;
     cout << "=" << string(60, '=') << endl;
@@ -201,10 +209,15 @@ int main(int argc, char* argv[]) {
         cout.flush();
 
         // Solve using DSATUR algorithm
+        auto start = chrono::high_resolution_clock::now();
         g.dsaturColoring();
+        auto end = chrono::high_resolution_clock::now();
+        chrono::duration<double, milli> elapsed = end - start;
 
         // Write result
         g.writeResult(outfile);
+
+        timefile << "DSATUR," << elapsed.count() << "," << g.getNumVertices() << endl;
 
         cout << "χ = " << g.getChromaticNumber() << endl;
     }
@@ -214,6 +227,7 @@ int main(int argc, char* argv[]) {
     // Write total count at the end
     outfile << graphCount << endl;
     outfile.close();
+    timefile.close();
 
     cout << "=" << string(60, '=') << endl;
     cout << "Processed " << graphCount << " graphs" << endl;
