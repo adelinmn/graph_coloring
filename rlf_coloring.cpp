@@ -9,6 +9,9 @@
 #include <ctime>
 #include <chrono>
 
+#include "timing.h"
+#include "graph_type.h"
+
 using namespace std;
 
 class Graph {
@@ -16,6 +19,8 @@ private:
     int numVertices;
     vector<vector<int>> adj;
     vector<int> colors;
+
+    long long edgeCount = 0;
     
     // Genetic Algorithm parameters
     const int POPULATION_SIZE = 100;
@@ -159,6 +164,8 @@ public:
         colors.clear();
         colors.resize(numVertices, -1);
 
+    edgeCount = 0;
+
         // Read adjacency lists
         for (int i = 0; i < numVertices; i++) {
             string line;
@@ -170,6 +177,7 @@ public:
             int neighbor;
             while (ss >> neighbor) {
                 adj[i].push_back(neighbor);
+                edgeCount++;
             }
         }
     }
@@ -283,6 +291,10 @@ public:
     int getNumVertices() const {
         return numVertices;
     }
+
+    long long getEdgeCountUndirected() const {
+        return edgeCount / 2;
+    }
 };
 
 int main(int argc, char* argv[]) {
@@ -294,6 +306,7 @@ int main(int argc, char* argv[]) {
 
     string inputFile = argv[1];
     string outputFile = argv[2];
+    const string graphType = graphmeta::graph_type_from_input_path(inputFile);
 
     ifstream infile(inputFile);
     if (!infile) {
@@ -312,7 +325,10 @@ int main(int argc, char* argv[]) {
         cerr << "Error: Could not open time.csv file" << endl;
         return 1;
     }
-    timefile << "method,time,nodes" << endl;
+    timefile.seekp(0, ios::end);
+    if (timefile.tellp() == 0) {
+        timefile << "graph_type,method,time_ms,nodes,edges,chromatic" << '\n';
+    }
 
     cout << "Processing file: " << inputFile << endl;
     cout << "Output file: " << outputFile << endl;
@@ -334,15 +350,15 @@ int main(int argc, char* argv[]) {
         cout.flush();
 
         // Solve using Genetic Algorithm
-        auto start = chrono::high_resolution_clock::now();
+        timing::CpuTimer cpu;
+        cpu.start();
         g.geneticAlgorithmColoring();
-        auto end = chrono::high_resolution_clock::now();
-        chrono::duration<double, milli> elapsed = end - start;
+        double cpu_ms = cpu.stop() * 1000.0;
 
         // Write result
         g.writeResult(outfile);
 
-        timefile << "RLF," << elapsed.count() << "," << g.getNumVertices() << endl;
+    timefile << graphType << ",RLF," << cpu_ms << "," << g.getNumVertices() << "," << g.getEdgeCountUndirected() << "," << g.getChromaticNumber() << '\n';
 
         cout << "χ = " << g.getChromaticNumber() << endl;
     }

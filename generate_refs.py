@@ -91,28 +91,29 @@ def generate_kneser_ref(input_file, output_file):
     """
     graph_sizes = count_vertices_in_file(input_file)
     
-    # Map vertex count to (n,k)
-    kneser_params = {
-        10: (5, 2),   # K(5,2) - Petersen
-        15: (6, 2),
-        21: (7, 2),
-        28: (8, 2),
-        35: (7, 3),
-        56: (8, 3),
-        84: (9, 3),
-        126: (9, 4),
-        210: (10, 4),
-        330: (11, 4),
-        462: (11, 5),
-    }
-    
+    # For each vertex count, try to recover (n,k) such that C(n,k) == vertices.
+    # Search reasonable n range (up to 80) and k in 1..n//2 (K(n,k) ≅ K(n,n-k)).
+    def find_n_k_from_vertices(vertices, n_max=80):
+        from math import comb
+        for n in range(1, n_max + 1):
+            for k in range(1, n // 2 + 1):
+                try:
+                    if comb(n, k) == vertices:
+                        return n, k
+                except Exception:
+                    # In case comb not available or overflows, skip
+                    continue
+        return None
+
     with open(output_file, 'w') as f:
         for vertices in graph_sizes:
-            if vertices in kneser_params:
-                n, k = kneser_params[vertices]
-                chi = n - 2*k + 2
+            res = find_n_k_from_vertices(vertices)
+            if res is not None:
+                n, k = res
+                chi = n - 2 * k + 2
             else:
-                chi = 3  # Conservative default
+                # Fall back to conservative default if we couldn't infer params
+                chi = 3
             f.write(f"{chi}\n")
         f.write(f"{len(graph_sizes)}\n")
     return len(graph_sizes)

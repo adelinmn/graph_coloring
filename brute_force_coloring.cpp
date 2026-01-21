@@ -6,6 +6,9 @@
 #include <string>
 #include <chrono>
 
+#include "timing.h"
+#include "graph_type.h"
+
 using namespace std;
 
 class Graph {
@@ -14,6 +17,8 @@ private:
     vector<vector<int>> adj;
     vector<int> bestColoring;
     int minColors;
+
+    long long edgeCount = 0;
 
     bool isValidColoring(const vector<int>& coloring) {
         for (int u = 0; u < numVertices; u++) {
@@ -79,6 +84,8 @@ public:
         bestColoring.resize(numVertices, -1);
         minColors = INT_MAX;
 
+    edgeCount = 0;
+
         // Read adjacency lists
         for (int i = 0; i < numVertices; i++) {
             string line;
@@ -90,6 +97,7 @@ public:
             int neighbor;
             while (ss >> neighbor) {
                 adj[i].push_back(neighbor);
+                edgeCount++;
             }
         }
     }
@@ -133,6 +141,10 @@ public:
         return numVertices;
     }
 
+    long long getEdgeCountUndirected() const {
+        return edgeCount / 2;
+    }
+
     int getChromaticNumber() const {
         return minColors;
     }
@@ -147,6 +159,7 @@ int main(int argc, char* argv[]) {
 
     string inputFile = argv[1];
     string outputFile = argv[2];
+    const string graphType = graphmeta::graph_type_from_input_path(inputFile);
 
     ifstream infile(inputFile);
     if (!infile) {
@@ -165,7 +178,10 @@ int main(int argc, char* argv[]) {
         cerr << "Error: Could not open time.csv file" << endl;
         return 1;
     }
-    timefile << "method,time,nodes" << endl;
+    timefile.seekp(0, ios::end);
+    if (timefile.tellp() == 0) {
+        timefile << "graph_type,method,time_ms,nodes,edges,chromatic" << '\n';
+    }
 
     cout << "Processing file: " << inputFile << endl;
     cout << "Output file: " << outputFile << endl;
@@ -187,15 +203,15 @@ int main(int argc, char* argv[]) {
         cout.flush();
 
         // Solve using brute force
-        auto start = chrono::high_resolution_clock::now();
+        timing::CpuTimer cpu;
+        cpu.start();
         g.solveBruteForce();
-        auto end = chrono::high_resolution_clock::now();
-        chrono::duration<double, milli> elapsed = end - start;
+        double cpu_ms = cpu.stop() * 1000.0;
 
         // Write result
         g.writeResult(outfile);
 
-        timefile << "BruteForce," << elapsed.count() << "," << g.getNumVertices() << endl;
+    timefile << graphType << ",BruteForce," << cpu_ms << "," << g.getNumVertices() << "," << g.getEdgeCountUndirected() << "," << g.getChromaticNumber() << '\n';
 
         cout << "χ = " << g.getChromaticNumber() << endl;
     }

@@ -14,6 +14,7 @@ K(7,3) = 35 vertices, χ = 3
 
 import os
 from itertools import combinations
+import math
 
 
 def generate_kneser_graph(n, k):
@@ -81,32 +82,52 @@ def main():
     print("K(n,k) has chromatic number = n - 2k + 2")
     print()
     
-    # Generate interesting Kneser graphs
-    kneser_configs = [
-        (5, 2),   # Petersen graph - famous! 10 vertices, χ = 3
-        (6, 2),   # 15 vertices, χ = 4
-        (7, 2),   # 21 vertices, χ = 5
-        (8, 2),   # 28 vertices, χ = 6
-        (7, 3),   # 35 vertices, χ = 3
-        (8, 3),   # 56 vertices, χ = 4
-        (9, 3),   # 84 vertices, χ = 5
-        (9, 4),   # 126 vertices, χ = 3
-        (10, 4),  # 210 vertices, χ = 4
-        (11, 4),  # 330 vertices, χ = 5
-        (11, 5),  # 462 vertices, χ = 3
-    ]
-    
+    # Algorithmically generate up to 50 Kneser graph configs
+    # We vary n and k and keep only those with binomial(n,k) <= max_vertices
+    max_configs = 50
+    max_vertices = 1000
+
+    def generate_kneser_configs(max_configs=50, max_vertices=1000, n_start=5, n_max=80):
+        configs = []
+        for n in range(n_start, n_max + 1):
+            # only consider 1 <= k <= n//2 (K(n,k) and K(n,n-k) are isomorphic)
+            for k in range(1, n // 2 + 1):
+                try:
+                    num_vertices = math.comb(n, k)
+                except AttributeError:
+                    # Fallback if comb not available (very old Python)
+                    from math import factorial
+                    num_vertices = factorial(n) // (factorial(k) * factorial(n - k))
+
+                # Skip trivial/empty graphs and those that exceed max size
+                if num_vertices < 2 or num_vertices > max_vertices:
+                    continue
+
+                configs.append((n, k, num_vertices))
+
+                if len(configs) >= max_configs:
+                    break
+            if len(configs) >= max_configs:
+                break
+
+        # Sort by number of vertices (ascending), then by n, then k for determinism
+        configs.sort(key=lambda t: (t[2], t[0], t[1]))
+        # Return only (n,k) pairs
+        return [(n, k) for n, k, _ in configs]
+
+    kneser_configs = generate_kneser_configs(max_configs=max_configs, max_vertices=max_vertices)
+
     output_file = os.path.join(output_dir, "kneser_tests.in")
-    
+
     with open(output_file, 'w') as f:
         for n, k in kneser_configs:
             print(f"Generating K({n},{k})...", end=' ')
-            
+
             num_vertices, edges = generate_kneser_graph(n, k)
             chromatic = chromatic_number_kneser(n, k)
-            
+
             write_graph(f, num_vertices, edges)
-            
+
             print(f"{num_vertices} vertices, {len(edges)} edges, χ = {chromatic}")
     
     print()

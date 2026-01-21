@@ -1,5 +1,5 @@
 GRAPH COLORING ALGORITHM STATISTICS
-Generated: Tue Jan 20 07:15:01 PM EET 2026
+Generated: Wed Jan 21 12:58:36 PM EET 2026
 ============================================================
 
 ALGORITHM PERFORMANCE SUMMARY
@@ -9,37 +9,37 @@ BRUTE FORCE:
   Files processed: 6
   Successful: 6
   Failed: 0
-  Total execution time: 25 milliseconds
+  Total execution time: 80 milliseconds
 
 GREEDY:
   Files processed: 26
   Successful: 26
   Failed: 0
-  Total execution time: 382 milliseconds
+  Total execution time: 877 milliseconds
 
 DSATUR:
   Files processed: 26
   Successful: 26
   Failed: 0
-  Total execution time: 10485 milliseconds
+  Total execution time: 15857 milliseconds
 
 WELSH-POWELL:
   Files processed: 26
   Successful: 26
   Failed: 0
-  Total execution time: 416 milliseconds
+  Total execution time: 969 milliseconds
 
 RLF:
   Files processed: 26
   Successful: 26
   Failed: 0
-  Total execution time: 44960 milliseconds
+  Total execution time: 56542 milliseconds
 
 GENETIC ALGORITHM:
   Files processed: 11
   Successful: 11
   Failed: 0
-  Total execution time: 264 milliseconds
+  Total execution time: 74374 milliseconds
 
 ============================================================
 TIMING COMPARISON
@@ -47,11 +47,11 @@ TIMING COMPARISON
 
 Algorithm           Time (ms)   Files    Avg Time/File (ms)
 ------------------------------------------------------------
-Brute Force              25        6          4.16
-Greedy                  382       26         14.69
-DSATUR                10485       26        403.26
-Welsh-Powell            416       26         16.00
-RLF                   44960       26       1729.23
-Genetic Algorithm       264       11         24.00
+Brute Force              80        6         13.33
+Greedy                  877       26         33.73
+DSATUR                15857       26        609.88
+Welsh-Powell            969       26         37.26
+RLF                   56542       26       2174.69
+Genetic Algorithm     74374       11       6761.27
 
 ============================================================

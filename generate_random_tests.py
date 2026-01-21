@@ -6,16 +6,85 @@ Creates 4 files with 10 random graphs each in different vertex ranges.
 
 import os
 import random
+import math
 
 
 def generate_random_graph(n, edge_probability=0.3):
-    """Generate a random graph with n vertices"""
+    """Generate an Erdős–Rényi random graph G(n,p)."""
     edges = []
     for u in range(n):
         for v in range(u + 1, n):
             if random.random() < edge_probability:
                 edges.append((u, v))
     return edges
+
+
+def degree_stats(n, edges):
+    """Return (mu, sigma, cv) for degrees; cv is inf if mu==0 and n>1."""
+    if n <= 0:
+        return 0.0, 0.0, 0.0
+    deg = [0] * n
+    for u, v in edges:
+        deg[u] += 1
+        deg[v] += 1
+    mu = sum(deg) / n
+    if mu == 0:
+        return 0.0, 0.0, float('inf') if n > 1 else 0.0
+    var = sum((d - mu) ** 2 for d in deg) / n
+    sigma = math.sqrt(var)
+    cv = sigma / mu
+    return mu, sigma, cv
+
+
+def choose_p_grid(n):
+    """Choose p from a grid like in the referenced experimental setup."""
+    # p in {0.05, 0.10, ..., 0.95}
+    return random.choice([i / 100 for i in range(5, 100, 5)])
+
+
+def generate_random_graph_cv_filtered(
+    n,
+    cv_target=0.25,
+    cv_tolerance=0.06,
+    max_attempts=300,
+):
+    """
+    Generate G(n,p) then accept/reject based on degree CV.
+
+    Acceptance rule:
+      |CV - cv_target| <= cv_tolerance
+
+    Falls back to the closest candidate if no sample matches within max_attempts.
+    """
+    best = None  # (abs_diff, p, edges, mu, sigma, cv)
+    for _ in range(max_attempts):
+        p = choose_p_grid(n)
+
+        # For very small n, avoid p too small (often gives mu ~ 0 => CV ill-defined)
+        if n < 10:
+            p = max(p, 0.2)
+
+        edges = generate_random_graph(n, p)
+        mu, sigma, cv = degree_stats(n, edges)
+
+        # cv may be inf if graph has no edges
+        if math.isinf(cv):
+            continue
+
+        diff = abs(cv - cv_target)
+        if best is None or diff < best[0]:
+            best = (diff, p, edges, mu, sigma, cv)
+
+        if diff <= cv_tolerance:
+            return p, edges, mu, sigma, cv, True
+
+    # Fallback: return the closest graph we saw (or an empty one if n<=1)
+    if best is None:
+        edges = []
+        mu, sigma, cv = degree_stats(n, edges)
+        return 0.0, edges, mu, sigma, cv, False
+    _, p, edges, mu, sigma, cv = best
+    return p, edges, mu, sigma, cv, False
 
 
 def write_graph(f, n, edges):
@@ -34,28 +103,38 @@ def write_graph(f, n, edges):
 
 
 def generate_test_file(filename, num_graphs, min_vertices, max_vertices):
-    """Generate a test file with random graphs"""
+    """Generate a test file with CV-filtered random graphs."""
     print(f"Generating {filename}...")
     print(f"  {num_graphs} graphs with vertices in range [{min_vertices}, {max_vertices}]")
+
+    # Heuristic CV targets per bucket.
+    # Rationale: for larger n, CV naturally shrinks for many p; keep a modest target.
+    if max_vertices <= 9:
+        cv_target, cv_tol = 0.30, 0.12
+    elif max_vertices <= 199:
+        cv_target, cv_tol = 0.25, 0.07
+    elif max_vertices <= 499:
+        cv_target, cv_tol = 0.22, 0.06
+    else:
+        cv_target, cv_tol = 0.20, 0.05
     
     with open(filename, 'w') as f:
         for i in range(num_graphs):
             n = random.randint(min_vertices, max_vertices)
-            
-            # Adjust edge probability based on graph size
-            if n < 10:
-                edge_prob = 0.4
-            elif n < 100:
-                edge_prob = 0.3
-            elif n < 500:
-                edge_prob = 0.1
-            else:
-                edge_prob = 0.05
-            
-            edges = generate_random_graph(n, edge_prob)
+
+            p, edges, mu, sigma, cv, accepted = generate_random_graph_cv_filtered(
+                n,
+                cv_target=cv_target,
+                cv_tolerance=cv_tol,
+                max_attempts=300,
+            )
             write_graph(f, n, edges)
-            
-            print(f"    Graph {i+1}: {n} vertices, {len(edges)} edges")
+
+            status = "ok" if accepted else "best-effort"
+            print(
+                f"    Graph {i+1}: {n} vertices, {len(edges)} edges, "
+                f"p={p:.2f}, CV={cv:.3f} ({status})"
+            )
     
     print(f"  Saved to: {filename}")
     print()

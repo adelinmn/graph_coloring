@@ -6,6 +6,8 @@
 #include <string>
 #include <climits>
 #include <chrono>
+#include "timing.h"
+#include "graph_type.h"
 
 using namespace std;
 
@@ -14,6 +16,8 @@ private:
     int numVertices;
     vector<vector<int>> adj;
     vector<int> colors;
+
+    long long edgeCount = 0;
 
     bool isColoringCorrect() {
         // Check if the coloring is valid (no adjacent vertices have same color)
@@ -43,6 +47,8 @@ public:
         colors.clear();
         colors.resize(numVertices, -1);
 
+    edgeCount = 0;
+
         // Read adjacency lists
         for (int i = 0; i < numVertices; i++) {
             string line;
@@ -54,6 +60,7 @@ public:
             int neighbor;
             while (ss >> neighbor) {
                 adj[i].push_back(neighbor);
+                edgeCount++;
             }
         }
     }
@@ -105,6 +112,11 @@ public:
     int getNumVertices() const {
         return numVertices;
     }
+
+    long long getEdgeCountUndirected() const {
+        // Input adjacency lists appear to list both directions; convert to undirected edge count.
+        return edgeCount / 2;
+    }
 };
 
 int main(int argc, char* argv[]) {
@@ -116,6 +128,8 @@ int main(int argc, char* argv[]) {
 
     string inputFile = argv[1];
     string outputFile = argv[2];
+
+    const string graphType = graphmeta::graph_type_from_input_path(inputFile);
 
     ifstream infile(inputFile);
     if (!infile) {
@@ -134,7 +148,11 @@ int main(int argc, char* argv[]) {
         cerr << "Error: Could not open time.csv file" << endl;
         return 1;
     }
-    timefile << "method,time,nodes" << endl;
+    // Write header only if file is empty
+    timefile.seekp(0, ios::end);
+    if (timefile.tellp() == 0) {
+        timefile << "graph_type,method,time_ms,nodes,edges,chromatic" << '\n';
+    }
 
     cout << "Processing file: " << inputFile << endl;
     cout << "Output file: " << outputFile << endl;
@@ -156,15 +174,15 @@ int main(int argc, char* argv[]) {
         cout.flush();
 
         // Solve using greedy algorithm
-        auto start = chrono::high_resolution_clock::now();
+        timing::CpuTimer cpu;
+        cpu.start();
         g.greedyColoring();
-        auto end = chrono::high_resolution_clock::now();
-        chrono::duration<double, milli> elapsed = end - start;
+        double cpu_ms = cpu.stop() * 1000.0;
 
         // Write result
         g.writeResult(outfile);
 
-        timefile << "Greedy," << elapsed.count() << "," << g.getNumVertices() << endl;
+    timefile << graphType << ",Greedy," << cpu_ms << "," << g.getNumVertices() << "," << g.getEdgeCountUndirected() << "," << g.getChromaticNumber() << '\n';
 
         cout << "χ = " << g.getChromaticNumber() << endl;
     }
